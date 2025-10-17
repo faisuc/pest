@@ -19,6 +19,7 @@ use Pest\PendingCalls\TestCall;
 use Pest\PendingCalls\UsesCall;
 use Pest\Repositories\DatasetsRepository;
 use Pest\Support\Backtrace;
+use Pest\Support\Spy;
 use Pest\Support\Container;
 use Pest\Support\DatasetInfo;
 use Pest\Support\Description;
@@ -38,6 +39,16 @@ if (! function_exists('expect')) {
     function expect(mixed $value = null): Expectation
     {
         return new Expectation($value);
+    }
+}
+
+if (! function_exists('spy')) {
+    /**
+     * Creates a new spy wrapping a callable.
+     */
+    function spy(callable $callable): Spy
+    {
+        return new Spy($callable);
     }
 }
 

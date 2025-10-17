@@ -15,6 +15,7 @@ use Pest\Exceptions\InvalidExpectationValue;
 use Pest\Matchers\Any;
 use Pest\Support\Arr;
 use Pest\Support\Exporter;
+use Pest\Support\Spy;
 use Pest\Support\NullClosure;
 use Pest\Support\Str;
 use Pest\TestSuite;
@@ -988,6 +989,144 @@ final class Expectation
         }
 
         return $this->exporter->shortenedExport($value);
+    }
+
+    /**
+     * Asserts that a spy has been called at least once.
+     *
+     * @return self<TValue>
+     */
+    public function toHaveBeenCalled(string $message = ''): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        Assert::assertGreaterThan(0, $this->value->callCount(), $message);
+
+        return $this;
+    }
+
+    /**
+     * Asserts that a spy has been called exactly N times.
+     *
+     * @return self<TValue>
+     */
+    public function toHaveBeenCalledTimes(int $times, string $message = ''): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        Assert::assertSame($times, $this->value->callCount(), $message);
+
+        return $this;
+    }
+
+    /**
+     * Asserts that a spy has been called with arguments for any call.
+     *
+     * @return self<TValue>
+     */
+    public function toHaveBeenCalledWith(mixed ...$expectedArgs): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        $calls = $this->value->calls();
+        foreach ($calls as $call) {
+            try {
+                Assert::assertEquals($expectedArgs, $call['args']);
+
+                return $this;
+            } catch (ExpectationFailedException $e) {
+            }
+        }
+
+        Assert::fail('Failed asserting that the spy was called with the expected arguments.');
+
+        return $this;
+    }
+
+    /**
+     * Asserts that a spy has been last called with arguments.
+     *
+     * @return self<TValue>
+     */
+    public function toHaveBeenLastCalledWith(mixed ...$expectedArgs): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        $calls = $this->value->calls();
+        Assert::assertNotEmpty($calls);
+
+        $last = $calls[count($calls) - 1];
+        Assert::assertEquals($expectedArgs, $last['args']);
+
+        return $this;
+    }
+
+    /**
+     * Asserts that a spy has been Nth called with arguments.
+     *
+     * @return self<TValue>
+     */
+    public function toHaveBeenNthCalledWith(int $nth, mixed ...$expectedArgs): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        $index = $nth - 1;
+        $calls = $this->value->calls();
+        Assert::assertArrayHasKey($index, $calls);
+        Assert::assertEquals($expectedArgs, $calls[$index]['args']);
+
+        return $this;
+    }
+
+    /**
+     * Asserts that a spy has returned a value in any call.
+     *
+     * @return self<TValue>
+     */
+    public function toHaveReturnedWith(mixed $expectedReturn): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        foreach ($this->value->calls() as $call) {
+            try {
+                Assert::assertEquals($expectedReturn, $call['return']);
+
+                return $this;
+            } catch (ExpectationFailedException $e) {
+            }
+        }
+
+        Assert::fail('Failed asserting that the spy returned the expected value.');
+
+        return $this;
+    }
+
+    /**
+     * Asserts that a spy has returned exactly N times (for non-void functions this is equal to call count).
+     *
+     * @return self<TValue>
+     */
+    public function toHaveReturnedTimes(int $times, string $message = ''): self
+    {
+        if (! $this->value instanceof Spy) {
+            InvalidExpectationValue::expected(Spy::class);
+        }
+
+        Assert::assertSame($times, count($this->value->calls()), $message);
+
+        return $this;
     }
 
     /**
